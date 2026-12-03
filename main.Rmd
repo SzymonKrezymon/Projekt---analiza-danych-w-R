@@ -27,10 +27,10 @@ dane <- read.csv("portugal_listinigs.csv")
 ## 2.1. Braki danych
 
 ```{r}
-dane$EnergyCertificate[dane$EnergyCertificate == "NC"] <- NA
+dane$EnergyCertificate[dane$EnergyCertificate == "No Certificate"] <- "NC"
 dane$EnergyCertificate[dane$EnergyCertificate == "Not available"] <- NA
+dane$EnergyEfficiencyLevel[dane$EnergyEfficiencyLevel == "No Certificate"] <- "NC"
 dane[dane == ""] <- NA
-dane$EnergyEfficiencyLevel[dane$EnergyEfficiencyLevel == "NC"] <- NA
 ```
 ```{r}
 vis_miss(dane, warn_large_data = FALSE)
@@ -44,6 +44,6 @@ gg_miss_upset(dane)
 
 ```{r}
 dane$Type <- factor(dane$Type)
-gg_miss_fct(dane, fct = Type)
+gg_miss_fct(dane, fct = Type)#zrobić kilka wykresów więcej z różnymi kategoriami
 ```
 
