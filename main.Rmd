@@ -8,6 +8,8 @@ date: "2026-11-19"
 knitr::opts_chunk$set(echo = TRUE)
 library(naniar)
 library(tidyverse)
+library(ggmice)
+library(mice)
 ```
 
 ```{r}
@@ -45,5 +47,13 @@ gg_miss_upset(dane)
 ```{r}
 dane$Type <- factor(dane$Type)
 gg_miss_fct(dane, fct = Type)#zrobić kilka wykresów więcej z różnymi kategoriami
+```
+```{r}
+plot_pattern(dane[,6:12])
+```
+```{r}
+ggmice(dane, aes(x = ConstructionYear, y = BuiltArea) ) +
+  geom_point() +
+  labs(title = "coś")
 ```
 
