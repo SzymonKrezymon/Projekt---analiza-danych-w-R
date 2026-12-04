@@ -103,6 +103,24 @@ error_locations <- locate_errors(dane, reguly)
 summary(error_locations)
 
 dane_naprawione <- replace_errors(dane, reguly)
+```  
+
+## Korekta typów danych
+```{r}
+dane_naprawione$District <- as.factor(dane_naprawione$District)
+dane_naprawione$City <- as.factor(dane_naprawione$City)
+dane_naprawione$Town <- as.factor(dane_naprawione$Town)
+dane_naprawione$EnergyCertificate <- as.factor(dane_naprawione$EnergyCertificate)
+dane_naprawione$Floor <- as.factor(dane_naprawione$Floor)
+dane_naprawione$NumberOfBathrooms <- as.integer(dane_naprawione$NumberOfBathrooms)
+dane_naprawione$Parking <- as.integer(dane_naprawione$Parking)
+dane_naprawione$ConstructionYear <- as.integer(dane_naprawione$ConstructionYear)
+
+```
+
+```{r}
+#imp <- mice(dane_naprawione, m = 5, maxit = 5, printFlag = FALSE), dodać filtrowanie przed
+#hotdeck_imp <- hotdeck(dane_naprawione, variable = , )
 ```
 
 
