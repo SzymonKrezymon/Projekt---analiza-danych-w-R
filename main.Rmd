@@ -10,6 +10,10 @@ library(naniar)
 library(tidyverse)
 library(ggmice)
 library(mice)
+library(validate)
+library(validatetools)
+library(dcmodify)
+library(errorlocate)
 ```
 
 ```{r}
@@ -52,8 +56,54 @@ gg_miss_fct(dane, fct = Type)#zrobić kilka wykresów więcej z różnymi katego
 plot_pattern(dane[,6:12])
 ```
 ```{r}
-ggmice(dane, aes(x = ConstructionYear, y = BuiltArea) ) +
+ggmice(dane, aes(x = Type, y = LivingArea) ) +
   geom_point() +
   labs(title = "coś")
 ```
+```{r}
+#nie wypełniamy: Floor, ConstructionYear, PublishDate
+```
+
+## Walidacja danych
+
+```{r}
+dane$rec_ID <- sprintf("%03d", 1:nrow(dane))
+
+reguly <- validator(
+  Price > 1000,
+  Price < 1e8,
+  NumberOfBathrooms >=0,
+  Parking >=0,
+  TotalArea > 0,
+	if (Type == "Apartment") TotalArea >=5,
+	if (Type == "Apartment") TotalArea <= 2000,
+	if (Type == "House") TotalArea >= 20,
+	if (Type == "House") TotalArea <= 10000,
+  TotalRooms >=0,
+  NumberOfBedrooms >=0,
+  NumberOfWC >= 0,
+  NumberOfBathrooms >= 0,
+  NumberOfBedrooms <= 50,
+  NumberOfBedrooms <= TotalRooms,
+  NumberOfWC <= 50,
+  NumberOfBathrooms <= 50,
+  LivingArea >=0,
+	if (Type == "Apartment") LivingArea > 0,
+	if (Type == "House") LivingArea > 0,
+  LotSize >= 0,
+	if (Type == "Land") LotSize > 0 ,
+  BuiltArea >=0,
+  LivingArea <= BuiltArea
+)
+
+cf <- confront(dane, reguly, key="rec_ID")
+summary(cf)
+barplot(cf)
+error_locations <- locate_errors(dane, reguly)
+summary(error_locations)
+
+dane_naprawione <- replace_errors(dane, reguly)
+```
+
+
 
