@@ -115,12 +115,41 @@ dane_naprawione$Floor <- as.factor(dane_naprawione$Floor)
 dane_naprawione$NumberOfBathrooms <- as.integer(dane_naprawione$NumberOfBathrooms)
 dane_naprawione$Parking <- as.integer(dane_naprawione$Parking)
 dane_naprawione$ConstructionYear <- as.integer(dane_naprawione$ConstructionYear)
+dane_naprawione$EnergyEfficiencyLevel <- as.factor(dane_naprawione$EnergyEfficiencyLevel)
+dane_naprawione$Garage <- as.logical(dane_naprawione$Garage)
+dane_naprawione$Elevator <- as.logical(dane_naprawione$Elevator)
+dane_naprawione$ElectricCarsCharging <- as.logical(dane_naprawione$ElectricCarsCharging)
+dane_naprawione$TotalRooms <- as.integer(dane_naprawione$TotalRooms)
+dane_naprawione$NumberOfBedrooms <- as.integer(dane_naprawione$NumberOfBedrooms)
+dane_naprawione$NumberOfWC <- as.integer(dane_naprawione$NumberOfWC)
+dane_naprawione$ConservationStatus <- as.factor(dane_naprawione$ConservationStatus)
 
 ```
 
+##Imputacja danych
+
 ```{r}
-#imp <- mice(dane_naprawione, m = 5, maxit = 5, printFlag = FALSE), dodać filtrowanie przed
-#hotdeck_imp <- hotdeck(dane_naprawione, variable = , )
+dozmiany1 <- which(dane_naprawione$Type == "Land" & is.na(dane_naprawione$TotalArea))
+dane_naprawione$TotalArea[dozmiany1] <- dane_naprawione$LotSize[dozmiany1] #tam gdzie dla zmiennej Land występują obie wartości (TotalArea i LotSize, to są one do siebie bardzo zbliżone, dlatego braki w kolumnie TotalArea dla typu "Land" zostały zamienieone na wartości z kolumny Lotsize)
+dozmiany2 <- which(dane_naprawione$Type == "Land" & is.na(dane_naprawione$NumberOfBathrooms))
+dane_naprawione$NumberOfBathrooms[dozmiany2] <- 0 #zdecydowane większość obserwacji o typie Land ma wartość 0 w kolumnie NumberOfBathrooms, więc braki zostały również uzupełnione wartością 0
+
+
+niewyp <- c("Price", "PublishDate", "Floor", "ConservationStatus",
+              "EnergyEfficiencyLevel", "City", "Town", "rec_ID")
+
+meth <- make.method(dane_naprawione)
+meth[niewyp] <- ""            
+
+niepred <- c("Price", "PublishDate", "Floor", "EnergyEfficiencyLevel", "rec_ID")
+pred <- make.predictorMatrix(dane_naprawione)
+pred[, niepred] <- 0           
+
+imp <- mice(dane_naprawione, m = 5, maxit = 5,
+            method = meth, predictorMatrix = pred, printFlag = TRUE)
+
+wynik <- complete(imp)   
+
 ```
 
 
