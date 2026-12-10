@@ -14,6 +14,7 @@ library(validate)
 library(validatetools)
 library(dcmodify)
 library(errorlocate)
+library(missRanger)
 ```
 
 ```{r}
@@ -135,20 +136,37 @@ dozmiany2 <- which(dane_naprawione$Type == "Land" & is.na(dane_naprawione$Number
 dane_naprawione$NumberOfBathrooms[dozmiany2] <- 0 #zdecydowane większość obserwacji o typie Land ma wartość 0 w kolumnie NumberOfBathrooms, więc braki zostały również uzupełnione wartością 0
 
 
-niewyp <- c("Price", "PublishDate", "Floor", "ConservationStatus",
-              "EnergyEfficiencyLevel", "City", "Town", "rec_ID")
+#niewyp <- c("Price","Type", "PublishDate", "Floor", "ConservationStatus",
+              #"EnergyEfficiencyLevel", "City", "Town", "rec_ID", "LotSize")
 
-meth <- make.method(dane_naprawione)
-meth[niewyp] <- ""            
+#meth <- make.method(dane_naprawione)
+#meth[niewyp] <- ""            
 
-niepred <- c("Price", "PublishDate", "Floor", "EnergyEfficiencyLevel", "rec_ID")
-pred <- make.predictorMatrix(dane_naprawione)
-pred[, niepred] <- 0           
+#niepred <- c("Price", "PublishDate", "Floor", "EnergyEfficiencyLevel", "rec_ID", "LotSize", "ConservationStatus", "Town")
+#pred <- make.predictorMatrix(dane_naprawione)
+#pred[, niepred] <- 0           
 
-imp <- mice(dane_naprawione, m = 5, maxit = 5,
-            method = meth, predictorMatrix = pred, printFlag = TRUE)
+#imp <- mice(dane_naprawione, m = 5, maxit = 5,
+            #method = meth, predictorMatrix = pred, nnet.MaxNWts = 30000)
 
-wynik <- complete(imp)   
+#wynik <- complete(imp)  
+
+danetest <- dane_naprawione %>%
+  filter(Type %in% c("Apartment", "House")) %>%
+  tidyr::drop_na(Type, EnergyCertificate, Parking, Elevator)   # drobne braki, 14–32 wiersze
+
+do_uzup <- c("NumberOfBathrooms", "TotalRooms", "NumberOfBedrooms",
+             "BuiltArea", "ConstructionYear", "TotalArea", "LivingArea", "Garage", "City", "Town", "ElectricCarsCharging", "NumberOfWC", "LotSize" )
+
+wynik2 <- missRanger(
+  danetest,
+  formula = as.formula(paste(
+    paste(do_uzup, collapse = " + "), "~",
+    paste(c(do_uzup, "Price","Type", "District", "Parking", "Elevator", "EnergyCertificate","Floor", "ConstructionYear", "ConservationStatus"),
+          collapse = " + "))),
+  pmm.k = 3, num.trees = 100, maxiter = 5, seed = 1, verbose = 1,
+  num.threads = parallel::detectCores() - 1
+)
 
 ```
 
