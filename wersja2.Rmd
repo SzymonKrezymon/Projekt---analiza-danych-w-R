@@ -1,0 +1,152 @@
+---
+title: "wersja2"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(naniar)
+library(tidyverse)
+library(ggmice)
+library(mice)
+library(validate)
+library(validatetools)
+library(dcmodify)
+library(errorlocate)
+library(missRanger)
+```
+
+
+```{r}
+danecale <- read.csv("portugal_listinigs.csv")
+mieszk <- danecale %>%
+  filter((Type %in% c("Apartment", "House")))
+```
+
+
+```{r}
+mieszk$EnergyCertificate[mieszk$EnergyCertificate == "No Certificate"] <- "NC"
+mieszk$EnergyCertificate[mieszk$EnergyCertificate == "Not available"] <- NA
+mieszk$EnergyEfficiencyLevel[mieszk$EnergyEfficiencyLevel == "No Certificate"] <- "NC"
+mieszk[mieszk == ""] <- NA
+```
+
+
+```{r}
+vis_miss(mieszk, warn_large_data = FALSE)
+```
+
+```{r}
+gg_miss_upset(mieszk)
+```
+
+```{r}
+mieszk$District <- factor(mieszk$District)
+gg_miss_fct(mieszk, fct = District)#zrobić kilka wykresów więcej z różnymi kategoriami
+```
+
+
+```{r}
+plot_pattern(mieszk[,6:12])
+```
+
+```{r}
+ggmice(mieszk, aes(x = District, y = LotSize) ) +
+  geom_point() +
+  labs(title = "coś")
+```
+
+```{r}
+mieszk$District <- as.factor(mieszk$District)
+mieszk$City <- as.factor(mieszk$City)
+mieszk$Town <- as.factor(mieszk$Town)
+mieszk$EnergyCertificate <- as.factor(mieszk$EnergyCertificate)
+mieszk$Floor <- as.factor(mieszk$Floor)
+mieszk$NumberOfBathrooms <- as.integer(mieszk$NumberOfBathrooms)
+mieszk$Parking <- as.integer(mieszk$Parking)
+mieszk$ConstructionYear <- as.integer(mieszk$ConstructionYear)
+mieszk$EnergyEfficiencyLevel <- as.factor(mieszk$EnergyEfficiencyLevel)
+mieszk$Garage <- as.logical(mieszk$Garage)
+mieszk$Elevator <- as.logical(mieszk$Elevator)
+mieszk$ElectricCarsCharging <- as.logical(mieszk$ElectricCarsCharging)
+mieszk$TotalRooms <- as.integer(mieszk$TotalRooms)
+mieszk$NumberOfBedrooms <- as.integer(mieszk$NumberOfBedrooms)
+mieszk$NumberOfWC <- as.integer(mieszk$NumberOfWC)
+mieszk$ConservationStatus <- as.factor(mieszk$ConservationStatus)
+```
+
+
+
+##Walidacja danych
+
+```{r}
+mieszk$rec_ID <- sprintf("%03d", 1:nrow(mieszk))
+
+reguly2 <- validator(
+  Price > 10000,
+  Price < 1e8,
+  NumberOfBathrooms >=0,
+  Parking >=0,
+  TotalArea > 0,
+	if (Type == "Apartment") TotalArea >=5,
+	if (Type == "Apartment") TotalArea <= 2000,
+	if (Type == "House") TotalArea >= 20,
+	if (Type == "House") TotalArea <= 10000,
+  TotalRooms >=0,
+  NumberOfBedrooms >=0,
+  NumberOfWC >= 0,
+  NumberOfBathrooms >= 0,
+  NumberOfBedrooms <= 50,
+  NumberOfBedrooms <= TotalRooms,
+  NumberOfWC <= 50,
+  NumberOfBathrooms <= 50,
+  LivingArea >0,
+  LotSize >= 0,
+  BuiltArea >=0,
+  LivingArea <= BuiltArea
+)
+
+
+cf2 <- confront(mieszk, reguly2, key="rec_ID")
+summary(cf2)
+barplot(cf2)
+error_locations2 <- locate_errors(mieszk, reguly2)
+summary(error_locations2)
+
+mieszk_naprawione <- replace_errors(mieszk, reguly2)
+```
+
+
+```{r}
+#niewyp2 <- c("Price","Type", "PublishDate", "Floor", "ConservationStatus", "ConstructionYear",
+              #"EnergyEfficiencyLevel", "City", "Town", "rec_ID")
+
+#meth2 <- make.method(mieszk_naprawione)
+#meth2[niewyp2] <- ""            
+
+#niepred2 <- c("Price", "PublishDate", "Floor", "EnergyEfficiencyLevel", "rec_ID", "ConservationStatus")
+#pred2 <- make.predictorMatrix(mieszk_naprawione)
+#pred2[, niepred2] <- 0           
+
+#imp2 <- mice(mieszk_naprawione, m = 5, maxit = 5,
+            #method = meth2, predictorMatrix = pred2, nnet.MaxNWts = 30000)
+
+#uzup <- complete(imp2)  
+
+mieszktest <- mieszk_naprawione %>%
+  tidyr::drop_na(Type, EnergyCertificate, Parking, Elevator)   # drobne braki, 14–32 wierszy
+
+do_uzup2 <- c("NumberOfBathrooms", "TotalRooms", "NumberOfBedrooms",
+             "BuiltArea", "ConstructionYear", "TotalArea", "LivingArea", "Garage", "City", "Town", "ElectricCarsCharging", "NumberOfWC", "LotSize" )
+
+mieszk_uz <- missRanger(
+  mieszktest,
+  formula = as.formula(paste(
+    paste(do_uzup2, collapse = " + "), "~",
+    paste(c(do_uzup2, "Price","Type", "District", "Parking", "Elevator", "EnergyCertificate","Floor", "ConstructionYear", "ConservationStatus"),
+          collapse = " + "))),
+  pmm.k = 3, num.trees = 200, maxiter = 5, seed = 1, verbose = 1,
+  num.threads = parallel::detectCores() - 1
+)
+```
+
