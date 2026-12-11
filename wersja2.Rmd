@@ -158,6 +158,9 @@ readRDS("mieszk_uz.rds")
 readRDS("mieszknaprawione.rds")
 readRDS("mieszk.rds")
 ```
+```{r}
+mieszk_uz$Pricem2 <- mieszk_uz$Price/mieszk_uz$LivingArea
+```
 
 ```{r}
 library(ggplot2)
