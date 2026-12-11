@@ -159,4 +159,34 @@ readRDS("mieszknaprawione.rds")
 readRDS("mieszk.rds")
 ```
 
+```{r}
+library(ggplot2)
+
+ggplot(mieszk_uz, aes(x = Price)) +
+  geom_histogram(binwidth = 50000, fill = "skyblue", color = "black") +
+  coord_cartesian(xlim = c(0, 2000000)) + # Przybliżenie do 2 mln bez usuwania danych
+  labs(
+    title = "Rozkład cen nieruchomości",
+    x = "Cena (EUR)",
+    y = "Liczba ofert"
+  ) +
+  theme_minimal()
+
+```
+```{r}
+mieszk_uz %>%
+  filter(!is.na(Price)) %>%
+  ggplot(aes(x = Type, y = Price, fill = Type)) +
+  geom_boxplot(alpha = 0.7, outlier.alpha = 0.2) + # outlier.alpha rozjaśnia kropki odstające
+  scale_y_log10(labels = scales::comma) +
+  labs(
+    title = "Rozkład cen według typu nieruchomości",
+    x = "Typ nieruchomości",
+    y = "Cena (skala logarytmiczna)"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+
+```
 
