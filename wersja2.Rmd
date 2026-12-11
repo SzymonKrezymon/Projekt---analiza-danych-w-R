@@ -150,3 +150,13 @@ mieszk_uz <- missRanger(
 )
 ```
 
+```{r}
+saveRDS(mieszk_uz, "mieszk_uz.rds")
+saveRDS(mieszk_naprawione, "mieszknaprawione.rds")
+saveRDS(mieszk, "mieszk.rds")
+readRDS("mieszk_uz.rds")
+readRDS("mieszknaprawione.rds")
+readRDS("mieszk.rds")
+```
+
+
